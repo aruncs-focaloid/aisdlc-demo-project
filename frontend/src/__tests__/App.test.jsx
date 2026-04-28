@@ -92,4 +92,30 @@ describe('App', () => {
       expect(screen.getByText(/select a project from the sidebar/i)).toBeInTheDocument()
     })
   })
+
+  it('should use VITE_API_URL environment variable when set', async () => {
+    const customApiUrl = 'http://custom-api.example.com:3000'
+    const originalEnv = import.meta.env.VITE_API_URL
+
+    try {
+      import.meta.env.VITE_API_URL = customApiUrl
+
+      const mockProjects = [
+        { id: 1, name: 'Project A', description: 'Description A' },
+      ]
+
+      fetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => mockProjects,
+      })
+
+      render(<App />)
+
+      await waitFor(() => {
+        expect(fetch).toHaveBeenCalledWith(`${customApiUrl}/projects`)
+      })
+    } finally {
+      import.meta.env.VITE_API_URL = originalEnv
+    }
+  })
 })
