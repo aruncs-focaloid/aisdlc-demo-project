@@ -9,11 +9,19 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
   const [loading, setLoading] = useState(false)
   const [successMessage, setSuccessMessage] = useState('')
 
-  // Auto-focus the input when modal opens
+  // Reset form state when modal opens and auto-focus
   useEffect(() => {
-    if (isOpen && inputRef.current) {
-      inputRef.current.focus()
+    // eslint-disable react-hooks/set-state-in-effect
+    if (isOpen) {
+      setName('')
+      setError('')
+      setSuccessMessage('')
+      setLoading(false)
+      if (inputRef.current) {
+        inputRef.current.focus()
+      }
     }
+    // eslint-enable react-hooks/set-state-in-effect
   }, [isOpen])
 
   // Cleanup timeout on unmount to prevent memory leak
@@ -138,7 +146,7 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
         </div>
 
         {/* Form Section */}
-        <form onSubmit={handleSubmit} className="mb-6">
+        <form onSubmit={handleSubmit}>
           <div className="mb-4">
             <label htmlFor="project-name" className="block text-sm font-medium text-gray-700 mb-1">
               Project Name
@@ -169,25 +177,26 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
               {successMessage}
             </div>
           )}
-        </form>
 
-        {/* Footer with Buttons */}
-        <div className="flex justify-end gap-3">
-          <button
-            onClick={handleCancel}
-            disabled={loading}
-            className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={loading}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:bg-blue-400 disabled:cursor-not-allowed"
-          >
-            {loading ? 'Creating...' : 'Create'}
-          </button>
-        </div>
+          {/* Footer with Buttons */}
+          <div className="flex justify-end gap-3 mt-6">
+            <button
+              type="button"
+              onClick={handleCancel}
+              disabled={loading}
+              className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={loading}
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:bg-blue-400 disabled:cursor-not-allowed"
+            >
+              {loading ? 'Creating...' : 'Create'}
+            </button>
+          </div>
+        </form>
       </div>
     </div>,
     document.body

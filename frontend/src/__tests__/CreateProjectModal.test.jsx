@@ -327,29 +327,38 @@ describe('CreateProjectModal', () => {
 
   it('should disable input and buttons during loading', async () => {
     const user = userEvent.setup()
+    const mockFetch = vi.fn()
+    vi.stubGlobal('fetch', mockFetch)
+    
+    // Make fetch hang indefinitely to test loading state
+    mockFetch.mockImplementation(() => new Promise(() => {}))
 
-    render(
-      <CreateProjectModal
-        isOpen={true}
-        onClose={() => {}}
-        onProjectCreated={() => {}}
-      />
-    )
+    try {
+      render(
+        <CreateProjectModal
+          isOpen={true}
+          onClose={() => {}}
+          onProjectCreated={() => {}}
+        />
+      )
 
-    const input = screen.getByPlaceholderText('Enter project name')
-    const cancelBtn = screen.getByRole('button', { name: 'Cancel' })
-    const createBtn = screen.getByRole('button', { name: 'Create' })
+      const input = screen.getByPlaceholderText('Enter project name')
+      const cancelBtn = screen.getByRole('button', { name: 'Cancel' })
+      const createBtn = screen.getByRole('button', { name: 'Create' })
 
-    // Type a valid project name
-    await user.type(input, 'New Project')
+      // Type a valid project name
+      await user.type(input, 'New Project')
 
-    // Click Create button - this should trigger loading
-    await user.click(createBtn)
+      // Click Create button - this should trigger loading
+      await user.click(createBtn)
 
-    // Now buttons and input should be disabled
-    expect(input).toBeDisabled()
-    expect(cancelBtn).toBeDisabled()
-    expect(createBtn).toBeDisabled()
+      // Now buttons and input should be disabled
+      expect(input).toBeDisabled()
+      expect(cancelBtn).toBeDisabled()
+      expect(createBtn).toBeDisabled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('should show "Creating..." text on Create button during loading', async () => {
