@@ -57,7 +57,7 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
   }
 
   // Handle form submission
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
 
     // Validation: check if name is empty
@@ -66,8 +66,55 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
       return
     }
 
-    // TODO: API call will be added in Task 3
+    // Clear any previous errors
+    setError('')
     setLoading(true)
+
+    try {
+      // Get API URL from environment variable with fallback
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+
+      // Make POST request to create project
+      const response = await fetch(`${apiUrl}/projects`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: name.trim(),
+          description: null,
+        }),
+      })
+
+      // Handle error responses
+      if (!response.ok) {
+        setError('Error creating project')
+        setLoading(false)
+        return
+      }
+
+      // Parse successful response
+      const newProject = await response.json()
+
+      // Call onProjectCreated callback with the new project
+      onProjectCreated(newProject)
+
+      // Show success message
+      setSuccessMessage('Project created!')
+
+      // Reset form state and close modal after 2 seconds
+      setTimeout(() => {
+        setName('')
+        setError('')
+        setSuccessMessage('')
+        setLoading(false)
+        onClose()
+      }, 2000)
+    } catch (err) {
+      // Handle network or JSON parsing errors
+      setError('Error creating project')
+      setLoading(false)
+    }
   }
 
   // Don't render anything if modal is closed

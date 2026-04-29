@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import CreateProjectModal from '../components/CreateProjectModal'
 
@@ -350,29 +350,40 @@ describe('CreateProjectModal', () => {
 
   it('should show "Creating..." text on Create button during loading', async () => {
     const user = userEvent.setup()
+    const mockFetch = vi.fn()
+    vi.stubGlobal('fetch', mockFetch)
 
-    render(
-      <CreateProjectModal
-        isOpen={true}
-        onClose={() => {}}
-        onProjectCreated={() => {}}
-      />
-    )
+    // Make fetch hang indefinitely to test loading state
+    mockFetch.mockImplementation(() => new Promise(() => {}))
 
-    const input = screen.getByPlaceholderText('Enter project name')
-    const createBtn = screen.getByRole('button', { name: 'Create' })
+    try {
+      render(
+        <CreateProjectModal
+          isOpen={true}
+          onClose={() => {}}
+          onProjectCreated={() => {}}
+        />
+      )
 
-    // Type a valid project name
-    await user.type(input, 'New Project')
+      const input = screen.getByPlaceholderText('Enter project name')
+      const createBtn = screen.getByRole('button', { name: 'Create' })
 
-    // Initially should say "Create"
-    expect(createBtn).toHaveTextContent('Create')
+      // Type a valid project name
+      await user.type(input, 'New Project')
 
-    // Click Create button
-    await user.click(createBtn)
+      // Initially should say "Create"
+      expect(createBtn).toHaveTextContent('Create')
 
-    // Should now say "Creating..."
-    expect(createBtn).toHaveTextContent('Creating...')
+      // Click Create button
+      await user.click(createBtn)
+
+      // Should now say "Creating..."
+      await waitFor(() => {
+        expect(createBtn).toHaveTextContent('Creating...')
+      })
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('should clear all state when Cancel is clicked', async () => {
@@ -534,12 +545,8 @@ describe('CreateProjectModal', () => {
       />
     )
 
-    // Directly set successMessage by rerendering - we can't trigger this through UI in current implementation
+    // The successMessage will be set during API integration tests
     // This test validates the markup is correct for when successMessage is set
-    // The successMessage will be set during Task 3 API integration
-
-    // For now, we can still validate that the structure is correct by checking the component renders with it
-    // This is a validation test for the markup structure
   })
 
   it('should close modal when Escape key is pressed on input field', async () => {
@@ -559,5 +566,278 @@ describe('CreateProjectModal', () => {
     await user.keyboard('{Escape}')
 
     expect(mockOnClose).toHaveBeenCalled()
+  })
+
+  // Tests for API integration
+  describe('API Integration', () => {
+    beforeEach(() => {
+      vi.clearAllMocks()
+    })
+
+    afterEach(() => {
+      vi.clearAllMocks()
+    })
+
+    it('should make POST request with correct parameters on form submit', async () => {
+      const user = userEvent.setup()
+      const mockFetch = vi.fn()
+      vi.stubGlobal('fetch', mockFetch)
+
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ id: 1, name: 'Test Project', description: null }),
+      })
+
+      try {
+        render(
+          <CreateProjectModal
+            isOpen={true}
+            onClose={() => {}}
+            onProjectCreated={() => {}}
+          />
+        )
+
+        const input = screen.getByPlaceholderText('Enter project name')
+        const createBtn = screen.getByRole('button', { name: 'Create' })
+
+        await user.type(input, 'Test Project')
+        await user.click(createBtn)
+
+        await waitFor(() => {
+          expect(mockFetch).toHaveBeenCalledWith(
+            expect.stringContaining('/projects'),
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                name: 'Test Project',
+                description: null,
+              }),
+            }
+          )
+        })
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    })
+
+    it('should call onProjectCreated with response data on success', async () => {
+      const user = userEvent.setup()
+      const mockOnProjectCreated = vi.fn()
+      const mockFetch = vi.fn()
+      vi.stubGlobal('fetch', mockFetch)
+
+      const mockProject = { id: 123, name: 'New Project', description: null }
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => mockProject,
+      })
+
+      try {
+        render(
+          <CreateProjectModal
+            isOpen={true}
+            onClose={() => {}}
+            onProjectCreated={mockOnProjectCreated}
+          />
+        )
+
+        const input = screen.getByPlaceholderText('Enter project name')
+        const createBtn = screen.getByRole('button', { name: 'Create' })
+
+        await user.type(input, 'New Project')
+        await user.click(createBtn)
+
+        await waitFor(() => {
+          expect(mockOnProjectCreated).toHaveBeenCalledWith(mockProject)
+        })
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    })
+
+    it('should display success message on successful project creation', async () => {
+      const user = userEvent.setup()
+      const mockFetch = vi.fn()
+      vi.stubGlobal('fetch', mockFetch)
+
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ id: 1, name: 'Test Project', description: null }),
+      })
+
+      try {
+        render(
+          <CreateProjectModal
+            isOpen={true}
+            onClose={() => {}}
+            onProjectCreated={() => {}}
+          />
+        )
+
+        const input = screen.getByPlaceholderText('Enter project name')
+        const createBtn = screen.getByRole('button', { name: 'Create' })
+
+        await user.type(input, 'Test Project')
+        await user.click(createBtn)
+
+        await waitFor(() => {
+          const successMsg = screen.getByTestId('success-message')
+          expect(successMsg).toBeInTheDocument()
+          expect(successMsg).toHaveTextContent('Project created!')
+        })
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    })
+
+    it('should display error message on network failure', async () => {
+      const user = userEvent.setup()
+      const mockFetch = vi.fn()
+      vi.stubGlobal('fetch', mockFetch)
+
+      mockFetch.mockRejectedValueOnce(new Error('Network error'))
+
+      try {
+        render(
+          <CreateProjectModal
+            isOpen={true}
+            onClose={() => {}}
+            onProjectCreated={() => {}}
+          />
+        )
+
+        const input = screen.getByPlaceholderText('Enter project name')
+        const createBtn = screen.getByRole('button', { name: 'Create' })
+
+        await user.type(input, 'Test Project')
+        await user.click(createBtn)
+
+        await waitFor(() => {
+          const errorMsg = screen.getByTestId('error-message')
+          expect(errorMsg).toBeInTheDocument()
+          expect(errorMsg).toHaveTextContent('Error creating project')
+        })
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    })
+
+    it('should display error message on 500 server error', async () => {
+      const user = userEvent.setup()
+      const mockFetch = vi.fn()
+      vi.stubGlobal('fetch', mockFetch)
+
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+      })
+
+      try {
+        render(
+          <CreateProjectModal
+            isOpen={true}
+            onClose={() => {}}
+            onProjectCreated={() => {}}
+          />
+        )
+
+        const input = screen.getByPlaceholderText('Enter project name')
+        const createBtn = screen.getByRole('button', { name: 'Create' })
+
+        await user.type(input, 'Test Project')
+        await user.click(createBtn)
+
+        await waitFor(() => {
+          const errorMsg = screen.getByTestId('error-message')
+          expect(errorMsg).toBeInTheDocument()
+          expect(errorMsg).toHaveTextContent('Error creating project')
+        })
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    })
+
+    it('should handle invalid JSON response gracefully', async () => {
+      const user = userEvent.setup()
+      const mockFetch = vi.fn()
+      vi.stubGlobal('fetch', mockFetch)
+
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => {
+          throw new Error('Invalid JSON')
+        },
+      })
+
+      try {
+        render(
+          <CreateProjectModal
+            isOpen={true}
+            onClose={() => {}}
+            onProjectCreated={() => {}}
+          />
+        )
+
+        const input = screen.getByPlaceholderText('Enter project name')
+        const createBtn = screen.getByRole('button', { name: 'Create' })
+
+        await user.type(input, 'Test Project')
+        await user.click(createBtn)
+
+        await waitFor(() => {
+          const errorMsg = screen.getByTestId('error-message')
+          expect(errorMsg).toBeInTheDocument()
+          expect(errorMsg).toHaveTextContent('Error creating project')
+        })
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    })
+
+    it('should trim project name before sending to API', async () => {
+      const user = userEvent.setup()
+      const mockFetch = vi.fn()
+      vi.stubGlobal('fetch', mockFetch)
+
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ id: 1, name: 'Test Project', description: null }),
+      })
+
+      try {
+        render(
+          <CreateProjectModal
+            isOpen={true}
+            onClose={() => {}}
+            onProjectCreated={() => {}}
+          />
+        )
+
+        const input = screen.getByPlaceholderText('Enter project name')
+        const createBtn = screen.getByRole('button', { name: 'Create' })
+
+        // Type with leading and trailing spaces
+        await user.type(input, '  Test Project  ')
+        await user.click(createBtn)
+
+        await waitFor(() => {
+          // Verify fetch was called with trimmed name
+          expect(mockFetch).toHaveBeenCalledWith(
+            expect.stringContaining('/projects'),
+            expect.objectContaining({
+              body: JSON.stringify({
+                name: 'Test Project',
+                description: null,
+              }),
+            })
+          )
+        })
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    })
   })
 })
