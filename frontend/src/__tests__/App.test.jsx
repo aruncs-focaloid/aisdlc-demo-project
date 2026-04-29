@@ -3,9 +3,13 @@ import { render, screen, waitFor } from '@testing-library/react'
 import App from '../App'
 
 // Mock fetch globally
-global.fetch = vi.fn()
+globalThis.fetch = vi.fn()
 
 describe('App', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+  })
+
   beforeEach(() => {
     fetch.mockClear()
   })

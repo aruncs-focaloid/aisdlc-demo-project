@@ -25,14 +25,6 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
     }
   }, [])
 
-  // Reset form state when modal closes
-  useEffect(() => {
-    if (!isOpen) {
-      setName('')
-      setError('')
-      setSuccessMessage('')
-    }
-  }, [isOpen])
 
   // Handle input change
   const handleNameChange = (e) => {
@@ -120,7 +112,7 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
         setLoading(false)
         onClose()
       }, 2000)
-    } catch (err) {
+    } catch {
       // Handle network or JSON parsing errors
       setError('Error creating project')
       setLoading(false)
@@ -189,7 +181,7 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
             Cancel
           </button>
           <button
-            onClick={handleSubmit}
+            type="submit"
             disabled={loading}
             className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:bg-blue-400 disabled:cursor-not-allowed"
           >

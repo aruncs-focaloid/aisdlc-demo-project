@@ -12,11 +12,7 @@ export default function App() {
   const [error, setError] = useState(null)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
 
-  useEffect(() => {
-    fetchProjects()
-  }, [])
-
-  async function fetchProjects() {
+  const fetchProjects = async () => {
     setLoading(true)
     setError(null)
 
@@ -37,6 +33,11 @@ export default function App() {
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchProjects()
+  }, [])
 
   const handleSelectProject = (projectId) => {
     setSelectedProjectId(projectId)

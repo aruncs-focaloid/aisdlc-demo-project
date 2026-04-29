@@ -4,6 +4,10 @@ import userEvent from '@testing-library/user-event'
 import CreateProjectModal from '../components/CreateProjectModal'
 
 describe('CreateProjectModal', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+  })
+
   it('should render nothing when isOpen is false', () => {
     const { container } = render(
       <CreateProjectModal
@@ -324,7 +328,7 @@ describe('CreateProjectModal', () => {
   it('should disable input and buttons during loading', async () => {
     const user = userEvent.setup()
 
-    const { rerender } = render(
+    render(
       <CreateProjectModal
         isOpen={true}
         onClose={() => {}}
@@ -537,7 +541,7 @@ describe('CreateProjectModal', () => {
   })
 
   it('should have role="alert" on success message for accessibility', () => {
-    const { rerender } = render(
+    render(
       <CreateProjectModal
         isOpen={true}
         onClose={() => {}}
@@ -842,7 +846,7 @@ describe('CreateProjectModal', () => {
 
     it('should clean up timeout on unmount', async () => {
       const user = userEvent.setup()
-      const clearTimeoutSpy = vi.spyOn(global, 'clearTimeout')
+      const clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout')
       const mockFetch = vi.fn()
       vi.stubGlobal('fetch', mockFetch)
 
@@ -863,9 +867,7 @@ describe('CreateProjectModal', () => {
       await user.click(createBtn)
 
       // Verify that setTimeout was called to schedule cleanup
-      await waitFor(() => {
-        const timeoutCalls = vi.spyOn(global, 'setTimeout')
-        expect(mockFetch).toHaveBeenCalled()
+      await waitFor(() => {        expect(mockFetch).toHaveBeenCalled()
       })
 
       // Unmount before timeout completes
