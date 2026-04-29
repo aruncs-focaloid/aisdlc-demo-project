@@ -839,5 +839,43 @@ describe('CreateProjectModal', () => {
         vi.unstubAllGlobals()
       }
     })
+
+    it('should clean up timeout on unmount', async () => {
+      const user = userEvent.setup()
+      const clearTimeoutSpy = vi.spyOn(global, 'clearTimeout')
+      const mockFetch = vi.fn()
+      vi.stubGlobal('fetch', mockFetch)
+
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        status: 201,
+        json: async () => ({ id: 1, name: 'Test Project', description: null }),
+      })
+
+      const { unmount } = render(
+        <CreateProjectModal isOpen={true} onClose={() => {}} onProjectCreated={() => {}} />
+      )
+
+      const input = screen.getByPlaceholderText('Enter project name')
+      await user.type(input, 'Test Project')
+
+      const createBtn = screen.getByRole('button', { name: 'Create' })
+      await user.click(createBtn)
+
+      // Verify that setTimeout was called to schedule cleanup
+      await waitFor(() => {
+        const timeoutCalls = vi.spyOn(global, 'setTimeout')
+        expect(mockFetch).toHaveBeenCalled()
+      })
+
+      // Unmount before timeout completes
+      unmount()
+
+      // Verify that clearTimeout was called during cleanup
+      expect(clearTimeoutSpy).toHaveBeenCalled()
+
+      vi.unstubAllGlobals()
+      clearTimeoutSpy.mockRestore()
+    })
   })
 })

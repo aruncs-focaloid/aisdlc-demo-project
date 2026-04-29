@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 
 export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }) {
   const inputRef = useRef(null)
+  const timeoutRef = useRef(null)
   const [name, setName] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -14,6 +15,15 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
       inputRef.current.focus()
     }
   }, [isOpen])
+
+  // Cleanup timeout on unmount to prevent memory leak
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current)
+      }
+    }
+  }, [])
 
   // Reset form state when modal closes
   useEffect(() => {
@@ -103,7 +113,7 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
       setSuccessMessage('Project created!')
 
       // Reset form state and close modal after 2 seconds
-      setTimeout(() => {
+      timeoutRef.current = setTimeout(() => {
         setName('')
         setError('')
         setSuccessMessage('')
