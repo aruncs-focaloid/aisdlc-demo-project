@@ -15,6 +15,15 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
     }
   }, [isOpen])
 
+  // Reset form state when modal closes
+  useEffect(() => {
+    if (!isOpen) {
+      setName('')
+      setError('')
+      setSuccessMessage('')
+    }
+  }, [isOpen])
+
   // Handle input change
   const handleNameChange = (e) => {
     setName(e.target.value)
@@ -71,7 +80,6 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
       data-testid="modal-overlay"
       className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center"
       onClick={handleOverlayClick}
-      onKeyDown={handleKeyDown}
       role="presentation"
     >
       <div data-testid="modal-box" className="bg-white rounded-lg shadow-lg w-96 p-6">
@@ -83,12 +91,17 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
         {/* Form Section */}
         <form onSubmit={handleSubmit} className="mb-6">
           <div className="mb-4">
+            <label htmlFor="project-name" className="block text-sm font-medium text-gray-700 mb-1">
+              Project Name
+            </label>
             <input
+              id="project-name"
               ref={inputRef}
               type="text"
               placeholder="Enter project name"
               value={name}
               onChange={handleNameChange}
+              onKeyDown={handleKeyDown}
               disabled={loading}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:text-gray-500"
             />
@@ -96,14 +109,14 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
 
           {/* Error Message */}
           {error && (
-            <div data-testid="error-message" className="mb-4 text-red-600 text-sm">
+            <div data-testid="error-message" className="mb-4 text-red-600 text-sm" role="alert">
               {error}
             </div>
           )}
 
           {/* Success Message */}
           {successMessage && (
-            <div data-testid="success-message" className="mb-4 text-green-600 text-sm">
+            <div data-testid="success-message" className="mb-4 text-green-600 text-sm" role="alert">
               {successMessage}
             </div>
           )}
