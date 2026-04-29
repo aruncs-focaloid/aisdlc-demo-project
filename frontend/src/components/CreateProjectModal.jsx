@@ -1,8 +1,12 @@
-import { useRef, useEffect } from 'react'
+import { useRef, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }) {
   const inputRef = useRef(null)
+  const [name, setName] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [successMessage, setSuccessMessage] = useState('')
 
   // Auto-focus the input when modal opens
   useEffect(() => {
@@ -11,13 +15,65 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
     }
   }, [isOpen])
 
+  // Handle input change
+  const handleNameChange = (e) => {
+    setName(e.target.value)
+    // Clear error message when user starts typing
+    if (error) {
+      setError('')
+    }
+  }
+
+  // Handle overlay click - close modal if clicking outside the modal box
+  const handleOverlayClick = (e) => {
+    if (e.target === e.currentTarget) {
+      handleCancel()
+    }
+  }
+
+  // Handle Escape key press
+  const handleKeyDown = (e) => {
+    if (e.key === 'Escape') {
+      handleCancel()
+    }
+  }
+
+  // Cancel and close modal
+  const handleCancel = () => {
+    setName('')
+    setError('')
+    setLoading(false)
+    setSuccessMessage('')
+    onClose()
+  }
+
+  // Handle form submission
+  const handleSubmit = (e) => {
+    e.preventDefault()
+
+    // Validation: check if name is empty
+    if (!name.trim()) {
+      setError('Project name is required')
+      return
+    }
+
+    // TODO: API call will be added in Task 3
+    setLoading(true)
+  }
+
   // Don't render anything if modal is closed
   if (!isOpen) {
     return null
   }
 
   return createPortal(
-    <div data-testid="modal-overlay" className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
+    <div
+      data-testid="modal-overlay"
+      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center"
+      onClick={handleOverlayClick}
+      onKeyDown={handleKeyDown}
+      role="presentation"
+    >
       <div data-testid="modal-box" className="bg-white rounded-lg shadow-lg w-96 p-6">
         {/* Header */}
         <div className="mb-6">
@@ -25,27 +81,49 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
         </div>
 
         {/* Form Section */}
-        <div className="mb-6">
-          <input
-            ref={inputRef}
-            type="text"
-            placeholder="Enter project name"
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
+        <form onSubmit={handleSubmit} className="mb-6">
+          <div className="mb-4">
+            <input
+              ref={inputRef}
+              type="text"
+              placeholder="Enter project name"
+              value={name}
+              onChange={handleNameChange}
+              disabled={loading}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:text-gray-500"
+            />
+          </div>
+
+          {/* Error Message */}
+          {error && (
+            <div data-testid="error-message" className="mb-4 text-red-600 text-sm">
+              {error}
+            </div>
+          )}
+
+          {/* Success Message */}
+          {successMessage && (
+            <div data-testid="success-message" className="mb-4 text-green-600 text-sm">
+              {successMessage}
+            </div>
+          )}
+        </form>
 
         {/* Footer with Buttons */}
         <div className="flex justify-end gap-3">
           <button
-            onClick={onClose}
-            className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors font-medium"
+            onClick={handleCancel}
+            disabled={loading}
+            className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Cancel
           </button>
           <button
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+            onClick={handleSubmit}
+            disabled={loading}
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:bg-blue-400 disabled:cursor-not-allowed"
           >
-            Create
+            {loading ? 'Creating...' : 'Create'}
           </button>
         </div>
       </div>

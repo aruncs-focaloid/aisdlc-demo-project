@@ -174,4 +174,264 @@ describe('CreateProjectModal', () => {
     // Modal should be findable in the DOM (rendered via portal)
     expect(screen.getByText('Create Project')).toBeInTheDocument()
   })
+
+  // Tests for form state management and interactions
+  it('should update input value when user types', async () => {
+    const user = userEvent.setup()
+
+    render(
+      <CreateProjectModal
+        isOpen={true}
+        onClose={() => {}}
+        onProjectCreated={() => {}}
+      />
+    )
+
+    const input = screen.getByPlaceholderText('Enter project name')
+    await user.type(input, 'My Test Project')
+
+    expect(input).toHaveValue('My Test Project')
+  })
+
+  it('should show validation error when submitting with empty name', async () => {
+    const user = userEvent.setup()
+
+    render(
+      <CreateProjectModal
+        isOpen={true}
+        onClose={() => {}}
+        onProjectCreated={() => {}}
+      />
+    )
+
+    const createBtn = screen.getByRole('button', { name: 'Create' })
+    await user.click(createBtn)
+
+    const errorMsg = screen.getByTestId('error-message')
+    expect(errorMsg).toBeInTheDocument()
+    expect(errorMsg).toHaveTextContent('Project name is required')
+  })
+
+  it('should not show error initially', () => {
+    render(
+      <CreateProjectModal
+        isOpen={true}
+        onClose={() => {}}
+        onProjectCreated={() => {}}
+      />
+    )
+
+    const errorMsg = screen.queryByTestId('error-message')
+    expect(errorMsg).not.toBeInTheDocument()
+  })
+
+  it('should clear error when user starts typing after error', async () => {
+    const user = userEvent.setup()
+
+    render(
+      <CreateProjectModal
+        isOpen={true}
+        onClose={() => {}}
+        onProjectCreated={() => {}}
+      />
+    )
+
+    const input = screen.getByPlaceholderText('Enter project name')
+    const createBtn = screen.getByRole('button', { name: 'Create' })
+
+    // Submit empty form to show error
+    await user.click(createBtn)
+    expect(screen.getByTestId('error-message')).toBeInTheDocument()
+
+    // Type something - error should clear
+    await user.type(input, 'New Project')
+    expect(screen.queryByTestId('error-message')).not.toBeInTheDocument()
+  })
+
+  it('should close modal when Cancel button is clicked', async () => {
+    const user = userEvent.setup()
+    const mockOnClose = vi.fn()
+
+    render(
+      <CreateProjectModal
+        isOpen={true}
+        onClose={mockOnClose}
+        onProjectCreated={() => {}}
+      />
+    )
+
+    const cancelBtn = screen.getByRole('button', { name: 'Cancel' })
+    await user.click(cancelBtn)
+
+    expect(mockOnClose).toHaveBeenCalled()
+  })
+
+  it('should close modal when overlay is clicked', async () => {
+    const user = userEvent.setup()
+    const mockOnClose = vi.fn()
+
+    render(
+      <CreateProjectModal
+        isOpen={true}
+        onClose={mockOnClose}
+        onProjectCreated={() => {}}
+      />
+    )
+
+    const overlay = screen.getByTestId('modal-overlay')
+    await user.click(overlay)
+
+    expect(mockOnClose).toHaveBeenCalled()
+  })
+
+  it('should not close modal when clicking inside the modal box', async () => {
+    const user = userEvent.setup()
+    const mockOnClose = vi.fn()
+
+    render(
+      <CreateProjectModal
+        isOpen={true}
+        onClose={mockOnClose}
+        onProjectCreated={() => {}}
+      />
+    )
+
+    const modalBox = screen.getByTestId('modal-box')
+    await user.click(modalBox)
+
+    expect(mockOnClose).not.toHaveBeenCalled()
+  })
+
+  it('should close modal when Escape key is pressed', async () => {
+    const user = userEvent.setup()
+    const mockOnClose = vi.fn()
+
+    render(
+      <CreateProjectModal
+        isOpen={true}
+        onClose={mockOnClose}
+        onProjectCreated={() => {}}
+      />
+    )
+
+    const overlay = screen.getByTestId('modal-overlay')
+    overlay.focus()
+    await user.keyboard('{Escape}')
+
+    expect(mockOnClose).toHaveBeenCalled()
+  })
+
+  it('should disable input and buttons during loading', async () => {
+    const user = userEvent.setup()
+
+    const { rerender } = render(
+      <CreateProjectModal
+        isOpen={true}
+        onClose={() => {}}
+        onProjectCreated={() => {}}
+      />
+    )
+
+    const input = screen.getByPlaceholderText('Enter project name')
+    const cancelBtn = screen.getByRole('button', { name: 'Cancel' })
+    const createBtn = screen.getByRole('button', { name: 'Create' })
+
+    // Type a valid project name
+    await user.type(input, 'New Project')
+
+    // Click Create button - this should trigger loading
+    await user.click(createBtn)
+
+    // Now buttons and input should be disabled
+    expect(input).toBeDisabled()
+    expect(cancelBtn).toBeDisabled()
+    expect(createBtn).toBeDisabled()
+  })
+
+  it('should show "Creating..." text on Create button during loading', async () => {
+    const user = userEvent.setup()
+
+    render(
+      <CreateProjectModal
+        isOpen={true}
+        onClose={() => {}}
+        onProjectCreated={() => {}}
+      />
+    )
+
+    const input = screen.getByPlaceholderText('Enter project name')
+    const createBtn = screen.getByRole('button', { name: 'Create' })
+
+    // Type a valid project name
+    await user.type(input, 'New Project')
+
+    // Initially should say "Create"
+    expect(createBtn).toHaveTextContent('Create')
+
+    // Click Create button
+    await user.click(createBtn)
+
+    // Should now say "Creating..."
+    expect(createBtn).toHaveTextContent('Creating...')
+  })
+
+  it('should clear all state when Cancel is clicked', async () => {
+    const user = userEvent.setup()
+    const mockOnClose = vi.fn()
+
+    render(
+      <CreateProjectModal
+        isOpen={true}
+        onClose={mockOnClose}
+        onProjectCreated={() => {}}
+      />
+    )
+
+    const input = screen.getByPlaceholderText('Enter project name')
+    const cancelBtn = screen.getByRole('button', { name: 'Cancel' })
+
+    // Add some text and generate an error
+    await user.type(input, 'Test')
+    await user.clear(input)
+    const createBtn = screen.getByRole('button', { name: 'Create' })
+    await user.click(createBtn)
+
+    // Verify error is shown
+    expect(screen.getByTestId('error-message')).toBeInTheDocument()
+
+    // Click cancel
+    await user.click(cancelBtn)
+
+    // Verify onClose was called
+    expect(mockOnClose).toHaveBeenCalled()
+  })
+
+  it('should prevent form submission with only whitespace', async () => {
+    const user = userEvent.setup()
+    const mockOnClose = vi.fn()
+
+    render(
+      <CreateProjectModal
+        isOpen={true}
+        onClose={mockOnClose}
+        onProjectCreated={() => {}}
+      />
+    )
+
+    const input = screen.getByPlaceholderText('Enter project name')
+    const createBtn = screen.getByRole('button', { name: 'Create' })
+
+    // Type only spaces
+    await user.type(input, '   ')
+
+    // Click Create
+    await user.click(createBtn)
+
+    // Should show validation error
+    expect(screen.getByTestId('error-message')).toBeInTheDocument()
+    expect(screen.getByTestId('error-message')).toHaveTextContent('Project name is required')
+
+    // Should not have called onClose
+    expect(mockOnClose).not.toHaveBeenCalled()
+  })
 })
