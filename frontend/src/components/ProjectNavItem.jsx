@@ -1,5 +1,4 @@
 export default function ProjectNavItem({
-  id,
   name,
   description,
   isSelected,
