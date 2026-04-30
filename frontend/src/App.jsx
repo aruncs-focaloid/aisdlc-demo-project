@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { SelectedProjectProvider } from './contexts/SelectedProjectContext'
 import Sidebar from './components/Sidebar'
 import MainContent from './components/MainContent'
+import CreateProjectModal from './components/CreateProjectModal'
 import './App.css'
 
 export default function App() {
@@ -9,12 +10,9 @@ export default function App() {
   const [selectedProjectId, setSelectedProjectId] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
 
-  useEffect(() => {
-    fetchProjects()
-  }, [])
-
-  async function fetchProjects() {
+  const fetchProjects = async () => {
     setLoading(true)
     setError(null)
 
@@ -36,8 +34,26 @@ export default function App() {
     }
   }
 
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchProjects()
+  }, [])
+
   const handleSelectProject = (projectId) => {
     setSelectedProjectId(projectId)
+  }
+
+  const handleCreateProjectClick = () => {
+    setIsCreateModalOpen(true)
+  }
+
+  const handleCloseModal = () => {
+    setIsCreateModalOpen(false)
+  }
+
+  const handleProjectCreated = (newProject) => {
+    setProjects((prev) => [...prev, newProject])
+    setSelectedProjectId(newProject.id)
   }
 
   return (
@@ -47,6 +63,7 @@ export default function App() {
           projects={projects}
           selectedProjectId={selectedProjectId}
           onSelectProject={handleSelectProject}
+          onAddProject={handleCreateProjectClick}
           loading={loading}
           error={error}
         />
@@ -55,6 +72,11 @@ export default function App() {
           projects={projects}
         />
       </div>
+      <CreateProjectModal
+        isOpen={isCreateModalOpen}
+        onClose={handleCloseModal}
+        onProjectCreated={handleProjectCreated}
+      />
     </SelectedProjectProvider>
   )
 }

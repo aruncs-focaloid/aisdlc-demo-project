@@ -4,6 +4,7 @@ export default function Sidebar({
   projects,
   selectedProjectId,
   onSelectProject,
+  onAddProject,
   loading,
   error,
 }) {
@@ -55,6 +56,7 @@ export default function Sidebar({
       {/* Add Project Button */}
       <div className="p-4 border-t border-gray-200">
         <button
+          onClick={onAddProject}
           className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm"
         >
           Add Project
